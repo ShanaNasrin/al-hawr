@@ -5,6 +5,83 @@
 // email, call or copy instead.
 var ORDER_ENDPOINT = "";
 
+// ---- Merchant portal (Supabase) --------------------------------------
+// Paste the same Project URL and anon/publishable key used in the portal's config.js.
+// When these are filled in, orders go straight to the merchant portal.
+var PORTAL = {
+  url: "https://sinupgvowbpgtczwhxor.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpbnVwZ3Zvd2JwZ3RjendoeG9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NTkyODIsImV4cCI6MjExMTUzNTI4Mn0.iLeXvZ8bh-f_2ahyhOFIZpCUOg8HAqcLBZWQPbL119k",
+};
+var PORTAL_CLOSED = false;
+function portalHeaders(extra) {
+  var h = { apikey: PORTAL.key };
+  if (/^eyJ/.test(PORTAL.key)) h.Authorization = "Bearer " + PORTAL.key;
+  for (var k in extra) h[k] = extra[k];
+  return h;
+}
+function portalOrder() {
+  var g = function (id) {
+    return document.getElementById(id).value.trim();
+  };
+  var items = Object.keys(cart).map(function (k) {
+    var x = item(k);
+    return { n: x[0], q: cart[k], p: x[1] };
+  });
+  return fetch(PORTAL.url + "/rest/v1/orders", {
+    method: "POST",
+    headers: portalHeaders({
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    }),
+    body: JSON.stringify({
+      customer_name: g("nm"),
+      phone: g("ph"),
+      pickup: document.getElementById("wh").value,
+      note: g("nt"),
+      items: items,
+      total: Math.round(totals()[1] * 100) / 100,
+    }),
+  });
+}
+// Keeps the website in step with the portal: store paused, sold-out dishes, prices.
+function loadPortalStatus() {
+  if (!PORTAL.url) return;
+  var base = PORTAL.url + "/rest/v1/";
+  Promise.all([
+    fetch(base + "restaurants?select=is_open&limit=1", {
+      headers: portalHeaders(),
+    }).then(function (r) {
+      return r.json();
+    }),
+    fetch(base + "menu_items?select=category,name,price,available", {
+      headers: portalHeaders(),
+    }).then(function (r) {
+      return r.json();
+    }),
+  ])
+    .then(function (a) {
+      PORTAL_CLOSED = !!(a[0][0] && a[0][0].is_open === false);
+      var rows = {};
+      a[1].forEach(function (r) {
+        rows[(r.category + "|" + r.name).toLowerCase()] = r;
+      });
+      M.forEach(function (c) {
+        c[1].forEach(function (x) {
+          var r = rows[(c[0] + "|" + x[0]).toLowerCase()];
+          if (!r) return;
+          x.sold = !r.available;
+          if (+r.price > 0) x[1] = +r.price;
+        });
+      });
+      Object.keys(cart).forEach(function (k) {
+        if (item(k).sold) delete cart[k];
+      });
+      show();
+      refresh();
+    })
+    .catch(function () {});
+}
+
 // Photo shown beside every dish in a category. To use a real photo for one dish,
 // add its web address as a 5th value, e.g. ["Hummus",16,"...","gv","photos/hummus.jpg"]
 var CAT_IMG = [
@@ -19,10 +96,16 @@ var CAT_IMG = [
 // ---- Photos: read from images.js (window.IMAGES), fall back to the web photos above ----
 var IMG = window.IMAGES || {};
 function slug(n) {
-  return n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return n
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 function esc(t) {
-  return String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return String(t)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;");
 }
 // Returns [first choice, fallback]. A dish photo wins, then the category photo.
 function dishPhoto(ci, x) {
@@ -42,12 +125,20 @@ function imgFail(i) {
   var hp = document.getElementById("heroPic");
   if (hp && IMG.hero)
     hp.innerHTML =
-      '<img src="' + esc(IMG.hero) + '" alt="A plate of Lebanese food from Al-Hawr" fetchpriority="high">';
+      '<img src="' +
+      esc(IMG.hero) +
+      '" alt="A plate of Lebanese food from Al-Hawr" fetchpriority="high">';
   var gg = document.getElementById("galGrid");
   if (gg && IMG.gallery)
     gg.innerHTML = IMG.gallery
       .map(function (p) {
-        return '<figure><img src="' + esc(p.src) + '" alt="' + esc(p.alt || "") + '" loading="lazy"></figure>';
+        return (
+          '<figure><img src="' +
+          esc(p.src) +
+          '" alt="' +
+          esc(p.alt || "") +
+          '" loading="lazy"></figure>'
+        );
       })
       .join("");
 })();
@@ -357,6 +448,7 @@ function money(n) {
 }
 function ctl(k, x) {
   if (!x[1]) return "";
+  if (x.sold) return '<span class="tag">SOLD OUT</span>';
   var q = cart[k] || 0;
   return q
     ? '<div class="qty"><button data-k="' +
@@ -539,6 +631,10 @@ function orderText() {
 document.getElementById("f").addEventListener("submit", function (e) {
   e.preventDefault();
   if (!totals()[0]) return;
+  if (PORTAL_CLOSED) {
+    alert("Online ordering is paused right now. Please call (971) 254-9785.");
+    return;
+  }
   var txt = orderText();
   document.getElementById("mail").href =
     "mailto:alhawrportland@gmail.com?subject=" +
@@ -584,24 +680,30 @@ document.getElementById("f").addEventListener("submit", function (e) {
     showDone();
   }
   // No order service set up: customer sends the order by email, call or copy.
-  if (!ORDER_ENDPOINT) {
+  if (!PORTAL.url && !ORDER_ENDPOINT) {
     manual("Almost done. ");
     return;
   }
   btn.disabled = true;
   btn.textContent = "Sending…";
-  fetch(ORDER_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      name: v("nm"),
-      phone: v("ph"),
-      pickup: document.getElementById("wh").value,
-      notes: v("nt"),
-      total: total,
-      order: txt,
-    }),
-  })
+  (PORTAL.url
+    ? portalOrder()
+    : fetch(ORDER_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: v("nm"),
+          phone: v("ph"),
+          pickup: document.getElementById("wh").value,
+          notes: v("nt"),
+          total: total,
+          order: txt,
+        }),
+      })
+  )
     .then(function (r) {
       if (!r.ok) throw new Error("fail");
     })
@@ -637,6 +739,8 @@ M.forEach(function (c, i) {
 });
 show(0);
 refresh();
+loadPortalStatus();
+setInterval(loadPortalStatus, 60000);
 
 // hours: [day, label, [open,close] ranges in minutes]
 var H = [
@@ -788,8 +892,10 @@ document.getElementById("menusearch").addEventListener("input", function () {
     d = document.getElementById("bdate");
   var now = new Date();
   d.min =
-    now.getFullYear() + "-" +
-    String(now.getMonth() + 1).padStart(2, "0") + "-" +
+    now.getFullYear() +
+    "-" +
+    String(now.getMonth() + 1).padStart(2, "0") +
+    "-" +
     String(now.getDate()).padStart(2, "0");
   f.addEventListener("submit", function (e) {
     e.preventDefault();

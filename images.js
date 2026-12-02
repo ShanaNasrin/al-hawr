@@ -19,12 +19,12 @@ window.IMAGES = {
 
   // One photo shown for every dish in a menu section (best size: 800 x 800)
   categories: [
-    "assets/menu-starters.jpg", // Starters,
-    "assets/menu-hot-starters.jpg", // Hot Starters,
-    "assets/menu-salads.jpg", // Salads,
-    "assets/menu-main-dishes.jpg", // Main Dishes,
-    "assets/menu-sides.jpg", // Sides,
-    "assets/menu-desserts.jpg", // Desserts
+    "assets/alhawr-lgo.jpg", // Starters,
+    "assets/alhawr-lgo.jpg", // Hot Starters,
+    "assets/alhawr-lgo.jpg", // Salads,
+    "assets/alhawr-lgo.jpg", // Main Dishes,
+    "assets/alhawr-lgo.jpg", // Sides,
+    "assets/alhawr-lgo.jpg", // Desserts
   ],
 
   // Optional: a photo for one particular dish. Use the dish name in lowercase with dashes.
