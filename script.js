@@ -25,23 +25,71 @@ function newToken() {
   }).join("");
   return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
 }
-// Sends the order. Resolves to true when it carries a tracking secret, false
-// when the database has no tracking column yet (the order still goes through).
+// Sends the order. Resolves to { token, total } (token null when the database
+// has no tracking yet). Rejects with err.userMsg when the restaurant refuses it,
+// e.g. a dish just sold out or the store is paused.
+//
+// First choice is place_order (supabase/portal-upgrade.sql in the merchant
+// portal): Supabase prices every dish from the menu itself, so the browser can't
+// change prices. Until that function exists, the order goes straight into the
+// orders table as before.
 function portalOrder(token) {
   var g = function (id) {
     return document.getElementById(id).value.trim();
   };
-  var items = Object.keys(cart).map(function (k) {
-    var x = item(k);
-    return { n: x[0], q: cart[k], p: x[1] };
+  var keys = Object.keys(cart);
+  var clientTotal = Math.round(totals()[1] * 100) / 100;
+  return fetch(PORTAL.url + "/rest/v1/rpc/place_order", {
+    method: "POST",
+    headers: portalHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({
+      p_name: g("nm"),
+      p_phone: g("ph"),
+      p_pickup: pickupTime(),
+      p_note: g("nt"),
+      p_items: keys.map(function (k) {
+        var x = item(k);
+        return x.dbId ? { id: x.dbId, q: cart[k] } : { n: x[0], q: cart[k] };
+      }),
+    }),
+  }).then(function (r) {
+    if (r.ok)
+      return r.json().then(function (a) {
+        var o = Array.isArray(a) ? a[0] : a;
+        if (!o) throw new Error("fail");
+        return { token: o.track_token || null, total: +o.total };
+      });
+    return r.json().then(
+      function (j) {
+        // place_order isn't installed yet: use the direct insert.
+        if (r.status === 404 || (j && j.code === "PGRST202"))
+          return insertOrder(token, keys, clientTotal);
+        var err = new Error("refused");
+        if (j && j.code === "P0001" && j.message) err.userMsg = j.message;
+        throw err;
+      },
+      function () {
+        throw new Error("fail");
+      }
+    );
   });
+}
+// The original way: write the order row directly, with a tracking secret made
+// here. Retries without it if the database has no tracking column.
+function insertOrder(token, keys, total) {
+  var g = function (id) {
+    return document.getElementById(id).value.trim();
+  };
   var body = {
     customer_name: g("nm"),
     phone: g("ph"),
     pickup: pickupTime(),
     note: g("nt"),
-    items: items,
-    total: Math.round(totals()[1] * 100) / 100,
+    items: keys.map(function (k) {
+      var x = item(k);
+      return { n: x[0], q: cart[k], p: x[1] };
+    }),
+    total: total,
     track_token: token,
   };
   function send(b) {
@@ -55,13 +103,13 @@ function portalOrder(token) {
     });
   }
   return send(body).then(function (r) {
-    if (r.ok) return true;
+    if (r.ok) return { token: token, total: total };
     return r.text().then(function (t) {
       if (r.status === 400 && /track_token/.test(t)) {
         delete body.track_token;
         return send(body).then(function (r2) {
           if (!r2.ok) throw new Error("fail");
-          return false;
+          return { token: null, total: total };
         });
       }
       throw new Error("fail");
@@ -97,7 +145,7 @@ function loadPortalStatus() {
     }).then(function (r) {
       return r.json();
     }),
-    fetch(base + "menu_items?select=category,name,price,available", {
+    fetch(base + "menu_items?select=id,category,name,price,available", {
       headers: portalHeaders(),
     }).then(function (r) {
       return r.json();
@@ -114,12 +162,16 @@ function loadPortalStatus() {
           var r = rows[(c[0] + "|" + x[0]).toLowerCase()];
           if (!r) return;
           x.sold = !r.available;
+          x.dbId = r.id;
           if (+r.price > 0) x[1] = +r.price;
         });
       });
       Object.keys(cart).forEach(function (k) {
         if (item(k).sold) delete cart[k];
       });
+      try {
+        localStorage.setItem("hawrCart", JSON.stringify(cart));
+      } catch (e) {}
       show();
       refresh();
     })
@@ -757,7 +809,9 @@ document.getElementById("f").addEventListener("submit", function (e) {
   }
   btn.disabled = true;
   btn.textContent = "Sending…";
-  var token = newToken();
+  var token = newToken(),
+    ferr = document.getElementById("ferr");
+  ferr.textContent = "";
   document.getElementById("trackBox").hidden = true;
   (PORTAL.url
     ? portalOrder(token)
@@ -778,15 +832,17 @@ document.getElementById("f").addEventListener("submit", function (e) {
       })
   )
     .then(function (r) {
-      if (r === true || r === false) return r;
-      if (!r.ok) throw new Error("fail");
-      return false;
+      if (r && "token" in r) return r; // portal order
+      if (!r.ok) throw new Error("fail"); // ORDER_ENDPOINT form service
+      return { token: null };
     })
-    .then(function (tracked) {
+    .then(function (res) {
+      // The restaurant's own total (place_order prices from the menu).
+      if (res.total > 0) total = money(res.total);
       // Tracking must never turn a sent order into a "failed" one.
-      if (tracked)
+      if (res.token)
         try {
-          showTracking(token, total);
+          showTracking(res.token, total);
         } catch (x) {}
       msg.textContent =
         "Thank you! We got your order. Total " +
@@ -803,7 +859,15 @@ document.getElementById("f").addEventListener("submit", function (e) {
       refresh();
       showDone();
     })
-    .catch(function () {
+    .catch(function (err) {
+      if (err && err.userMsg) {
+        // Refused on purpose (sold out, paused...): say why and let them fix it.
+        ferr.textContent = err.userMsg + ". Change your order, or call (971) 254-9785.";
+        btn.disabled = false;
+        btn.textContent = "Send my order";
+        loadPortalStatus();
+        return;
+      }
       manual("We could not send your order online. ");
     });
 });
