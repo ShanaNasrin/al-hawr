@@ -19,6 +19,11 @@ function portalHeaders(extra) {
   for (var k in extra) h[k] = extra[k];
   return h;
 }
+// The chosen pickup button (As soon as possible / In 30 minutes / In 1 hour).
+function pickupTime() {
+  var r = document.querySelector('input[name="wh"]:checked');
+  return r ? r.value : "As soon as possible";
+}
 function portalOrder() {
   var g = function (id) {
     return document.getElementById(id).value.trim();
@@ -36,7 +41,7 @@ function portalOrder() {
     body: JSON.stringify({
       customer_name: g("nm"),
       phone: g("ph"),
-      pickup: document.getElementById("wh").value,
+      pickup: pickupTime(),
       note: g("nt"),
       items: items,
       total: Math.round(totals()[1] * 100) / 100,
@@ -122,12 +127,38 @@ function imgFail(i) {
   } else i.remove();
 }
 (function () {
-  var hp = document.getElementById("heroPic");
-  if (hp && IMG.hero)
-    hp.innerHTML =
-      '<img src="' +
-      esc(IMG.hero) +
-      '" alt="A plate of Lebanese food from Al-Hawr" fetchpriority="high">';
+  // Photo strip under the headline (big plate in the middle) and the three
+  // tilted photos in the reviews band, both drawn from images.js.
+  var gal = (IMG.gallery || []).map(function (p) {
+    return p.src;
+  });
+  function ph(src, eager) {
+    return (
+      '<div class="ph"><img src="' +
+      esc(src) +
+      '" alt=""' +
+      (eager ? ' fetchpriority="high"' : ' loading="lazy"') +
+      "></div>"
+    );
+  }
+  var st = document.getElementById("strip");
+  if (st) {
+    var s = gal.slice(0, 5);
+    if (IMG.hero) s.splice(2, 0, IMG.hero);
+    st.innerHTML = s
+      .slice(0, 6)
+      .map(function (src, i) {
+        return ph(src, i === 2);
+      })
+      .join("");
+  }
+  var fan = document.getElementById("fan");
+  if (fan && gal.length)
+    fan.innerHTML = [gal[5] || gal[0], gal[1] || gal[0], gal[3] || gal[0]]
+      .map(function (src) {
+        return ph(src);
+      })
+      .join("");
   var gg = document.getElementById("galGrid");
   if (gg && IMG.gallery)
     gg.innerHTML = IMG.gallery
@@ -434,8 +465,7 @@ var M = [
 ];
 var tabs = document.getElementById("tabs"),
   items = document.getElementById("items");
-var cur = 0,
-  cart = {};
+var cart = {};
 try {
   cart = JSON.parse(localStorage.getItem("hawrCart") || "{}");
 } catch (e) {}
@@ -446,21 +476,28 @@ function item(k) {
 function money(n) {
   return "$" + (Math.round(n * 100) / 100).toFixed(2).replace(".00", "");
 }
+// Add button, or the green − n + stepper once the dish is in the order.
 function ctl(k, x) {
   if (!x[1]) return "";
-  if (x.sold) return '<span class="tag">SOLD OUT</span>';
+  if (x.sold) return '<span class="tag sold">Sold out</span>';
   var q = cart[k] || 0;
   return q
-    ? '<div class="qty"><button data-k="' +
+    ? '<span class="st"><button type="button" data-k="' +
         k +
-        '" data-d="-1" aria-label="Remove one">−</button><b>' +
+        '" data-d="-1" aria-label="Remove one ' +
+        esc(x[0]) +
+        '">−</button><b aria-live="polite">' +
         q +
-        '</b><button data-k="' +
+        '</b><button type="button" data-k="' +
         k +
-        '" data-d="1" aria-label="Add one">+</button></div>'
-    : '<button class="add" data-k="' +
+        '" data-d="1" aria-label="Add one more ' +
+        esc(x[0]) +
+        '">+</button></span>'
+    : '<button type="button" class="add" data-k="' +
         k +
-        '" data-d="1" aria-label="Add to order">ADD<i>+</i></button>';
+        '" data-d="1" aria-label="Add ' +
+        esc(x[0]) +
+        ' to order">Add</button>';
 }
 function card(k, x, ci) {
   var ph = dishPhoto(ci, x);
@@ -468,51 +505,50 @@ function card(k, x, ci) {
     (x[3].indexOf("g") > -1 ? '<span class="tag">GF</span>' : "") +
     (x[3].indexOf("v") > -1 ? '<span class="tag">VEG</span>' : "");
   return (
-    '<div class="item"><div class="info">' +
-    (x[3].indexOf("v") > -1
-      ? '<span class="vd" title="Vegetarian"></span>'
-      : "") +
-    '<span class="nm">' +
-    x[0] +
-    '</span><span class="price">' +
-    (x[1] ? "$" + x[1] : "Ask") +
-    "</span>" +
-    (x[2] ? '<span class="ds">' + x[2] + "</span>" : "") +
-    (tags ? '<span class="tags">' + tags + "</span>" : "") +
-    '</div><div class="pic"><img src="' +
+    '<div class="row"><div class="th"><img src="' +
     esc(ph[0]) +
     '"' +
     (ph[1] ? ' data-fb="' + esc(ph[1]) + '"' : "") +
-    ' alt="" loading="lazy" onerror="imgFail(this)"><div class="act">' +
+    ' alt="" loading="lazy" onerror="imgFail(this)"></div><div class="info"><div class="nm">' +
+    x[0] +
+    "</div>" +
+    (x[2] ? '<div class="ds">' + x[2] + "</div>" : "") +
+    (tags ? '<div class="tags">' + tags + "</div>" : "") +
+    '</div><div class="side"><span class="pr">' +
+    (x[1] ? money(x[1]) : "Ask") +
+    "</span>" +
     ctl(k, x) +
-    "</div></div></div>"
+    "</div></div>"
   );
 }
 var query = "";
-function show(i) {
-  if (i !== undefined) {
-    cur = i;
-    query = "";
-    var sb = document.getElementById("menusearch");
-    if (sb) sb.value = "";
-  }
+// The whole menu is one page: a heading per section, the chips jump to it.
+function show() {
   var q = query.toLowerCase(),
-    out = [];
-  [].forEach.call(tabs.children, function (t, n) {
-    t.setAttribute("aria-selected", !q && n === cur);
-  });
+    out = [],
+    found = 0;
   M.forEach(function (c, ci) {
-    if (!q && ci !== cur) return;
+    var rows = [];
     c[1].forEach(function (x, j) {
       if (q && (x[0] + " " + x[2]).toLowerCase().indexOf(q) < 0) return;
-      out.push(card(ci + "-" + j, x, ci));
+      rows.push(card(ci + "-" + j, x, ci));
     });
+    found += rows.length;
+    if (rows.length)
+      out.push(
+        '<div class="msec" id="sec-' +
+          ci +
+          '"><h3>' +
+          c[0] +
+          '</h3><div class="mgrid">' +
+          rows.join("") +
+          "</div></div>"
+      );
   });
-  document.getElementById("mhead").textContent = q
-    ? "Search results (" + out.length + ")"
-    : M[cur][0] + " (" + M[cur][1].length + ")";
-  items.innerHTML =
-    out.join("") || '<p class="empty">No dishes found. Try another word.</p>';
+  items.innerHTML = found
+    ? out.join("")
+    : '<p class="empty">No dishes found. Try another word.</p>';
+  if (window.watchSections) watchSections();
 }
 function totals() {
   var n = 0,
@@ -536,8 +572,8 @@ function change(k, d) {
 function refresh() {
   var t = totals(),
     bar = document.getElementById("bar");
+  bar.classList.toggle("on", !!t[0]);
   if (t[0]) {
-    bar.className = "btn sticky on";
     bar.innerHTML =
       "<span>" +
       t[0] +
@@ -547,8 +583,7 @@ function refresh() {
       "</span><span>View order ›</span>";
     bar.setAttribute("href", "#cart");
   } else {
-    bar.className = "btn sticky";
-    bar.textContent = "Place order";
+    bar.textContent = "Order for pickup";
     bar.setAttribute("href", "#menu");
   }
   var L = document.getElementById("lines");
@@ -560,19 +595,15 @@ function refresh() {
           return (
             '<div class="line"><span class="n">' +
             x[0] +
-            '<br><small style="font-weight:400;color:var(--mute)">' +
+            "<small>" +
             money(x[1]) +
-            ' each</small></span><div class="qty"><button data-k="' +
-            k +
-            '" data-d="-1" aria-label="Remove one">−</button><b>' +
-            cart[k] +
-            '</b><button data-k="' +
-            k +
-            '" data-d="1" aria-label="Add one">+</button></div></div>'
+            " each</small></span>" +
+            ctl(k, x) +
+            "</div>"
           );
         })
         .join("")
-    : "<p>Your order is empty. Close this and tap Add on the menu.</p>";
+    : '<p class="mute">Your order is empty. Close this and press Add on the menu.</p>';
   document.getElementById("total").textContent = money(t[1]);
   document.getElementById("f").style.display = keys.length ? "" : "none";
   renderPicks();
@@ -623,7 +654,7 @@ function orderText() {
     "\nPhone: " +
     v("ph") +
     "\nWhen: " +
-    v("wh") +
+    pickupTime() +
     "\nNotes: " +
     (v("nt") || "none")
   );
@@ -697,7 +728,7 @@ document.getElementById("f").addEventListener("submit", function (e) {
         body: JSON.stringify({
           name: v("nm"),
           phone: v("ph"),
-          pickup: document.getElementById("wh").value,
+          pickup: pickupTime(),
           notes: v("nt"),
           total: total,
           order: txt,
@@ -727,17 +758,57 @@ document.getElementById("f").addEventListener("submit", function (e) {
       manual("We could not send your order online. ");
     });
 });
+// Section chips: they stay under the header, jump to a section, and light up
+// for the section being read.
+function setChip(i) {
+  [].forEach.call(tabs.children, function (t, n) {
+    var on = n === i;
+    t.classList.toggle("on", on);
+    if (on) {
+      t.setAttribute("aria-current", "true");
+      var l = t.offsetLeft - (tabs.clientWidth - t.offsetWidth) / 2;
+      if (tabs.scrollWidth > tabs.clientWidth)
+        tabs.scrollTo({ left: l, behavior: "smooth" });
+    } else t.removeAttribute("aria-current");
+  });
+}
 M.forEach(function (c, i) {
   var b = document.createElement("button");
-  b.className = "tab";
-  b.setAttribute("role", "tab");
-  b.innerHTML = c[0] + "<small>" + c[1].length + "</small>";
+  b.type = "button";
+  b.className = "chip";
+  b.textContent = c[0];
   b.onclick = function () {
-    show(i);
+    if (query) {
+      query = "";
+      document.getElementById("menusearch").value = "";
+      show();
+    }
+    var s = document.getElementById("sec-" + i);
+    if (s) s.scrollIntoView({ behavior: "smooth", block: "start" });
+    setChip(i);
   };
   tabs.appendChild(b);
 });
-show(0);
+var secObs =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        function (es) {
+          es.forEach(function (en) {
+            if (en.isIntersecting) setChip(+en.target.id.split("-")[1]);
+          });
+        },
+        { rootMargin: "-30% 0px -60% 0px" }
+      )
+    : null;
+window.watchSections = function () {
+  if (!secObs) return;
+  secObs.disconnect();
+  [].forEach.call(items.querySelectorAll(".msec"), function (s) {
+    secObs.observe(s);
+  });
+};
+setChip(0);
+show();
 refresh();
 loadPortalStatus();
 setInterval(loadPortalStatus, 60000);
@@ -921,7 +992,7 @@ document.getElementById("menusearch").addEventListener("input", function () {
   });
 })();
 
-// "Start with these": four quick picks that add straight to the order
+// "Not sure? Start here": four quick picks that add straight to the order
 function renderPicks() {
   var el = document.getElementById("pickgrid");
   if (!el) return;
@@ -930,31 +1001,54 @@ function renderPicks() {
       var x = item(k);
       return (
         '<div class="pick"><div class="ph"><img src="' +
-        CAT_IMG[+k.split("-")[0]] +
+        esc(CAT_IMG[+k.split("-")[0]]) +
         '" alt="" loading="lazy" onerror="this.remove()"></div><b>' +
         x[0] +
-        '</b><div class="pr"><span class="price">$' +
-        x[1] +
-        '</span><div class="act2">' +
+        '</b><div class="pr-row"><span class="pr">' +
+        money(x[1]) +
+        "</span>" +
         ctl(k, x) +
-        "</div></div></div>"
+        "</div></div>"
       );
     })
     .join("");
 }
 renderPicks();
-// Scroll: header shadow, slow photo drift, sections rise into view
+
+// Reviews: previous / next buttons in the mustard band
+(function () {
+  var qs = document.querySelectorAll("#qtrack .q"),
+    at = 0;
+  function go(d) {
+    qs[at].classList.remove("on");
+    at = (at + d + qs.length) % qs.length;
+    qs[at].classList.add("on");
+  }
+  document.getElementById("qprev").onclick = function () {
+    go(-1);
+  };
+  document.getElementById("qnext").onclick = function () {
+    go(1);
+  };
+})();
+
+// Scroll: header shadow, sections rise into view, phone order bar steps aside
+// on the menu while the order is still empty.
 (function () {
   var rm =
     window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var hd = document.querySelector("header"),
-    img = document.querySelector(".arch img"),
+    bar = document.getElementById("bar"),
+    menu = document.getElementById("menu"),
     tk = false;
   function on() {
     var y = window.scrollY;
     hd.classList.toggle("solid", y > 40);
-    if (img && !rm && y < 900)
-      img.style.transform = "translateY(" + y * 0.04 + "px)";
+    var r = menu.getBoundingClientRect();
+    bar.classList.toggle(
+      "away",
+      r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.4
+    );
     tk = false;
   }
   window.addEventListener(
@@ -982,7 +1076,7 @@ renderPicks();
   );
   [].forEach.call(
     document.querySelectorAll(
-      "section .lead,.between,.q,.gal figure,.card,.cpanel,.faq details,#pickgrid,.grid4>div,.note"
+      "section .h2,.lede,.how,.pick,.quote,.fan,.gal figure,.card,.faq,.cgrid>div,.note"
     ),
     function (el, i) {
       el.classList.add("rv");

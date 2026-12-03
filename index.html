@@ -4,140 +4,144 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#FFF4EC">
   <title>Al-Hawr · Lebanese Restaurant · Portland, OR</title>
   <meta name="description"
-    content="Lebanese cuisine by the Willamette. Kebabs, hummus, shawarma, wine bar and patio. 3500 S River Pkwy, Portland.">
+    content="Lebanese food, ready for pickup. Kebabs, hummus, shawarma, wine bar and patio by the Willamette. 3500 S River Pkwy, Portland.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=DM+Sans:wght@400;500;600&display=swap">
+    href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-  <header>
+  <a class="skip" href="#menu">Skip to the menu</a>
+  <header id="hdr">
     <div class="wrap bar">
-      <a class="logo" href="#top">AL-HAWR<small>Lebanese Restaurant</small></a>
+      <a class="logo" href="#top">Al-Hawr</a>
       <nav class="links" id="links" aria-label="Main">
         <a href="#home">Home</a><a href="#about">About Us</a><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a
           href="#reservations">Reservations</a><a href="#contact">Contact Us</a>
       </nav>
-      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"
-        aria-controls="links"><span></span><span></span><span></span></button>
       <a class="btn order" href="#menu">Order</a>
+      <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"
+        aria-controls="links"><span></span><span></span><span></span></button>
     </div>
   </header>
 
   <main id="top">
-    <div id="home">
-      <div class="wrap hero2">
-        <div class="hl">
-          <span class="eb">Lebanese cuisine · Portland, Oregon</span>
-          <h1>Lebanese food, ordered in three <em>taps.</em></h1>
-          <p>Customer satisfaction is always our number one priority.</p>
-          <div class="row"><a class="btn lg" href="#menu">Order for pickup</a><a class="btn ghost lg"
-              href="#reservations">Book a table</a></div>
-          <div class="chips"><span class="status" id="status"><i></i><span id="statusText"></span></span><span
-              class="chip">Patio seating</span><span class="chip">Wine bar and draft beer</span></div>
-        </div>
-        <div class="arch" id="heroPic"></div>
+    <section id="home" class="hero">
+      <div class="wrap hero-txt">
+        <span class="eb">Lebanese cuisine · Portland, Oregon</span>
+        <h1>Lebanese food,<br>ready for pickup.</h1>
+        <p class="sub">Choose your dishes, send your order, and pay when you arrive.</p>
+        <div class="cta"><a class="btn lg" href="#menu">Order for pickup</a><a class="ul"
+            href="#reservations">Or book a table</a></div>
+        <span class="status" id="status"><i aria-hidden="true"></i><span id="statusText"></span></span>
       </div>
-    </div>
-
-    <div class="stats">
-      <div class="wrap grid4">
-        <div><b>59</b><span>Menu items</span></div>
-        <div><b>6</b><span>Days a week</span></div>
-        <div><b>Patio</b><span>Outdoor seating</span></div>
-        <div><b>Bar</b><span>Wine &amp; draft beer</span></div>
-      </div>
-    </div>
-
-    <section id="start">
+      <div class="strip" id="strip" aria-hidden="true"></div>
       <div class="wrap">
-        <div class="between">
-          <h2>Start with these</h2><a class="ul" href="#menu">See the full menu</a>
-        </div>
-        <div class="picks" id="pickgrid"></div>
+        <ol class="how">
+          <li><b>1</b>Choose your dishes</li>
+          <li><b>2</b>Send your order</li>
+          <li><b>3</b>Pick up and pay at the restaurant</li>
+        </ol>
       </div>
     </section>
 
-    <section id="about">
-      <div class="wrap lead">
-        <p class="eb">Who we are</p>
-        <h2>About us</h2>
-        <p class="txt">Al-Hawr serves Lebanese cuisine at 3500 S River Pkwy in Portland, Oregon, by the Willamette
-          River. Sit inside or out on the patio, with draft beer and a wine bar. Customer satisfaction is always our
-          number one priority.</p>
+    <section id="start">
+      <div class="wrap">
+        <h2 class="h2">Not sure? Start here</h2>
+        <div class="picks" id="pickgrid"></div>
       </div>
     </section>
 
     <section id="menu">
       <div class="wrap">
-        <div class="lead">
-          <p class="eb">All of it, nothing hidden</p>
-          <h2>The menu</h2>
-          <p class="txt">Tap + on what you want, press View order, then send it. Pick up at the restaurant.</p>
-        </div>
+        <h2 class="h2">Our Menu</h2>
+        <p class="lede">Press <b>Add</b> on any dish. Your order waits at the bottom of the screen.</p>
+      </div>
+      <div class="chipbar" id="chipbar">
+        <div class="wrap chips" id="tabs" aria-label="Menu sections"></div>
+      </div>
+      <div class="wrap">
         <div class="searchrow"><input id="menusearch" type="search" placeholder="Search for a dish"
             aria-label="Search for a dish"></div>
-        <div class="mlayout">
-          <div class="tabs" id="tabs" role="tablist"></div>
-          <div>
-            <div class="mhead" id="mhead"></div>
-            <div id="items"></div>
-          </div>
-        </div>
+        <div id="items"></div>
         <p class="note">GF = gluten free · VEG = vegetarian or vegan. Prices may change. Lunch specials run Tuesday to
           Friday, 11am to 2pm.</p>
       </div>
     </section>
 
-    <section id="gallery">
-      <div class="wrap">
-        <div class="lead">
-          <p class="eb">A look inside</p>
-          <h2>Gallery</h2>
+    <section id="reviews" class="band">
+      <div class="wrap band-in">
+        <div class="quote">
+          <div class="qtrack" id="qtrack" aria-live="polite">
+            <figure class="q on">
+              <blockquote>“The tabouleh and grilled chicken were wonderful. The mint lemonade is a must.”</blockquote>
+              <figcaption>Akanksha G.</figcaption>
+            </figure>
+            <figure class="q">
+              <blockquote>“Some of the best Mediterranean food I’ve ever had. Traditional and prepared perfectly.”
+              </blockquote>
+              <figcaption>Robert S.</figcaption>
+            </figure>
+            <figure class="q">
+              <blockquote>“The chicken shawarma was really good. Ask for it spicy.”</blockquote>
+              <figcaption>Derrick D.</figcaption>
+            </figure>
+          </div>
+          <div class="qnav">
+            <button type="button" class="qb" id="qprev" aria-label="Previous review"><svg viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg></button>
+            <button type="button" class="qb dark" id="qnext" aria-label="Next review"><svg viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg></button>
+          </div>
         </div>
-        <div class="gal" id="galGrid"></div>
+        <div class="fan" id="fan" aria-hidden="true"></div>
       </div>
     </section>
 
-    <section id="reviews">
+    <section id="about">
+      <div class="wrap narrow">
+        <h2 class="h2">About Us</h2>
+        <p class="lede">Al-Hawr serves Lebanese cuisine at 3500 S River Pkwy in Portland, Oregon, by the Willamette
+          River. Sit inside or out on the patio, with draft beer and a wine bar. Customer satisfaction is always our
+          number one priority.</p>
+      </div>
+    </section>
+
+    <section id="gallery">
       <div class="wrap">
-        <div class="lead">
-          <p class="eb">What guests say</p>
-          <h2>Kind words</h2>
-        </div>
-        <div class="quotes">
-          <div class="q">“The tabouleh and grilled chicken were wonderful. The mint lemonade is a must.”<b>Akanksha
-              G.</b></div>
-          <div class="q">“Some of the best Mediterranean food I’ve ever had. Traditional and prepared
-            perfectly.”<b>Robert S.</b></div>
-          <div class="q">“The chicken shawarma was really good. Ask for it spicy.”<b>Derrick D.</b></div>
-        </div>
+        <h2 class="h2">Gallery</h2>
+        <div class="gal" id="galGrid"></div>
       </div>
     </section>
 
     <section id="reservations">
       <div class="wrap">
-        <div class="lead">
-          <p class="eb">Save your seat</p>
-          <h2>Reservations</h2>
-        </div>
+        <h2 class="h2">Reservations</h2>
         <div class="two">
           <form class="card" id="bk">
             <h3>Book a table</h3>
             <p class="mute">Tell us when. This opens an email to the restaurant, and we confirm by phone.</p>
-            <label for="bname">Name</label><input id="bname" required autocomplete="name">
-            <label for="bphone">Phone</label><input id="bphone" type="tel" required autocomplete="tel">
+            <label class="lab" for="bname">Your name</label><input class="inp" id="bname" required
+              autocomplete="name">
+            <label class="lab" for="bphone">Phone number</label><input class="inp" id="bphone" type="tel" required
+              autocomplete="tel">
             <div class="two2">
-              <div><label for="bdate">Date</label><input id="bdate" type="date" required></div>
-              <div><label for="btime">Time</label><input id="btime" type="time" value="19:00" required></div>
+              <div><label class="lab" for="bdate">Date</label><input class="inp" id="bdate" type="date" required>
+              </div>
+              <div><label class="lab" for="btime">Time</label><input class="inp" id="btime" type="time" value="19:00"
+                  required></div>
             </div>
-            <label for="bguests">Guests</label>
-            <select id="bguests">
+            <label class="lab" for="bguests">Guests</label>
+            <select class="inp" id="bguests">
               <option>2 guests</option>
               <option>1 guest</option>
               <option>3 guests</option>
@@ -146,12 +150,12 @@
               <option>6 guests</option>
               <option>7 or more</option>
             </select>
-            <button class="btn gold full" type="submit">Send table request</button>
-            <a class="btn ghost full" href="https://www.sevenrooms.com/explore/alhawr/reservations/create/search/"
+            <button class="btn lg full" type="submit">Send table request</button>
+            <a class="ul center" href="https://www.sevenrooms.com/explore/alhawr/reservations/create/search/"
               target="_blank" rel="noopener">Or book on SevenRooms</a>
           </form>
           <div class="faq">
-            <p class="eb">Before you ask</p>
+            <h3>Before you ask</h3>
             <details>
               <summary>Where are you?</summary>
               <div>3500 S River Pkwy, Portland, OR 97239, by the Willamette River.</div>
@@ -170,7 +174,7 @@
             </details>
             <details>
               <summary>Can I order for pickup?</summary>
-              <div>Yes. Add dishes on this page and press Place order. Pay at the restaurant.</div>
+              <div>Yes. Press Add on the dishes you want, then Send my order. Pay at the restaurant.</div>
             </details>
           </div>
         </div>
@@ -179,21 +183,28 @@
 
     <section id="contact">
       <div class="wrap">
-        <div class="cpanel">
-          <div class="cl">
-            <p class="eb">Come over</p>
-            <h2>Contact us</h2>
-            <p class="clead">Right by the water. Patio seating, draft beer and a wine bar.</p>
+        <h2 class="h2">Contact Us</h2>
+        <div class="cgrid">
+          <div>
+            <h3>Find us</h3>
+            <address>3500 S River Pkwy<br>Portland, OR 97239</address>
             <a class="cphone" href="tel:+19712549785">(971) 254-9785</a>
             <a class="cmail" href="mailto:alhawrportland@gmail.com">alhawrportland@gmail.com</a>
-            <address>3500 S River Pkwy<br>Portland, OR 97239</address>
-            <div class="row"><a class="btn gold" href="https://goo.gl/maps/C6bYGKPyb3FmrBJPA" target="_blank"
-                rel="noopener">Get directions</a><a class="btn ghost" href="#reservations">Book a table</a></div>
+            <p><a class="btn" href="https://goo.gl/maps/C6bYGKPyb3FmrBJPA" target="_blank" rel="noopener">Get
+                directions</a></p>
           </div>
-          <div class="cr">
+          <div>
             <h3>Opening hours</h3>
             <table class="hours" id="hours"></table>
-            <p class="cnote">Lunch specials run Tuesday to Friday, 11am to 2pm.</p>
+            <p class="mute small">Lunch specials run Tuesday to Friday, 11am to 2pm.</p>
+          </div>
+          <div>
+            <h3>Follow us</h3>
+            <p><a class="ul" href="https://www.instagram.com/restaurantalhawr/" target="_blank"
+                rel="noopener">Instagram</a></p>
+            <p><a class="ul" href="https://www.facebook.com/alhawrportland1/" target="_blank"
+                rel="noopener">Facebook</a></p>
+            <p class="mute">Patio seating, draft beer and a wine bar.</p>
           </div>
         </div>
       </div>
@@ -202,33 +213,46 @@
 
   <footer>
     <div class="wrap">
-      <div><b class="disp">Al-Hawr</b><br>© 2026 Al-Hawr Restaurant · 3500 S River Pkwy, Portland, OR</div>
-      <div><a href="https://www.instagram.com/restaurantalhawr/" target="_blank" rel="noopener">Instagram</a> · <a
-          href="https://www.facebook.com/alhawrportland1/" target="_blank" rel="noopener">Facebook</a></div>
+      <span class="logo sm">Al-Hawr</span>
+      <span>© 2026 Al-Hawr Restaurant · 3500 S River Pkwy, Portland, OR</span>
     </div>
   </footer>
 
-  <a class="btn sticky" id="bar" href="#menu">Place order</a>
+  <a class="obar" id="bar" href="#menu">Order for pickup</a>
 
   <div class="modal" id="cart" hidden>
-    <div class="sheet">
-      <button class="x" id="close" aria-label="Close">✕</button>
-      <h2>Your order</h2>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+      <div class="shead">
+        <h2 id="cartTitle">Your order</h2>
+        <button class="x" id="close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg></button>
+      </div>
       <div id="cartBody">
+        <p class="mute">Check your dishes, then tell us who is picking up.</p>
         <div id="lines"></div>
         <div class="total"><span>Total</span><span id="total"></span></div>
         <form id="f">
-          <label for="nm">Your name</label><input id="nm" required autocomplete="name">
-          <label for="ph">Phone number</label><input id="ph" type="tel" required autocomplete="tel">
-          <label for="wh">Pickup time</label>
-          <select id="wh">
-            <option>As soon as possible</option>
-            <option>In 30 minutes</option>
-            <option>In 1 hour</option>
-            <option>Later today</option>
-          </select>
-          <label for="nt">Notes (allergies, spicy, etc.)</label><textarea id="nt" rows="2"></textarea>
-          <button class="btn gold full" type="submit">Place order</button>
+          <label class="lab" for="nm">Your name</label><input class="inp" id="nm" required autocomplete="name"
+            placeholder="Name">
+          <label class="lab" for="ph">Phone number</label><input class="inp" id="ph" type="tel" required
+            autocomplete="tel" placeholder="Phone">
+          <fieldset class="pick-when">
+            <legend class="lab">When will you pick it up?</legend>
+            <div class="pills">
+              <label class="pill"><input type="radio" name="wh" value="As soon as possible" checked><span>As soon as
+                  possible</span></label>
+              <label class="pill"><input type="radio" name="wh" value="In 30 minutes"><span>In 30
+                  minutes</span></label>
+              <label class="pill"><input type="radio" name="wh" value="In 1 hour"><span>In 1 hour</span></label>
+            </div>
+          </fieldset>
+          <details class="addnote">
+            <summary>Add a note (allergies, spicy, etc.)</summary>
+            <label class="vh" for="nt">Note</label><textarea class="inp" id="nt" rows="2"></textarea>
+          </details>
+          <button class="btn lg full" type="submit">Send my order</button>
+          <p class="mute small center">You pay at the restaurant. We will call to confirm.</p>
         </form>
       </div>
       <div id="done" hidden>
