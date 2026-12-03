@@ -22,7 +22,7 @@
       <a class="logo" href="#top">Al-Hawr</a>
       <nav class="links" id="links" aria-label="Main">
         <a href="#home">Home</a><a href="#about">About Us</a><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a
-          href="#reservations">Reservations</a><a href="#contact">Contact Us</a>
+          href="#reservations">Reservations</a><a href="#contact">Contact Us</a><a href="track.html">Track order</a>
       </nav>
       <a class="btn order" href="#menu">Order</a>
       <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"
@@ -38,6 +38,8 @@
         <p class="sub">Choose your dishes, send your order, and pay when you arrive.</p>
         <div class="cta"><a class="btn lg" href="#menu">Order for pickup</a><a class="ul"
             href="#reservations">Or book a table</a></div>
+        <a class="lastorder" id="lastOrder" href="#" hidden><span class="pulse" aria-hidden="true"></span><span><b>Your
+              order</b> is on its way through the kitchen.</span><span class="ul">Track it</span></a>
         <span class="status" id="status"><i aria-hidden="true"></i><span id="statusText"></span></span>
       </div>
       <div class="strip" id="strip" aria-hidden="true"></div>
@@ -257,6 +259,15 @@
       </div>
       <div id="done" hidden>
         <p id="sentMsg" class="sent"></p>
+        <div class="trackbox" id="trackBox" hidden>
+          <span class="eb">Tracking ID</span>
+          <b class="tid" id="trackId">…</b>
+          <p class="mute small">Keep this link to see when your order is accepted, being prepared and ready to
+            pick up.</p>
+          <span class="turl" id="trackUrl"></span>
+          <a class="btn lg full" id="trackLink" href="#">Track my order</a>
+          <button class="btn ghost full" id="trackCopy" type="button">Copy tracking link</button>
+        </div>
         <div id="fallback">
           <a class="btn full" id="mail" href="#">Send order by email</a>
           <button class="btn ghost full" id="copy" type="button">Copy my order</button>
@@ -270,6 +281,7 @@
       </div>
     </div>
   </div>
+  <script src="portal-config.js"></script>
   <script src="images.js"></script>
   <script src="script.js"></script>
 </body>

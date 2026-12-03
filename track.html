@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF4EC">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Track your order · Al-Hawr</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header id="hdr">
+    <div class="wrap bar">
+      <a class="logo" href="index.html">Al-Hawr</a>
+      <a class="ul" href="index.html#menu">Back to the menu</a>
+    </div>
+  </header>
+
+  <main class="tpage">
+    <div class="wrap">
+      <h1 class="h2">Track your order</h1>
+
+      <!-- Shown when the page has no tracking link: look up by order number + phone -->
+      <form class="tcard" id="find" hidden>
+        <p class="mute">Enter the tracking ID from your order and the phone number you ordered with.</p>
+        <label class="lab" for="fid">Tracking ID</label>
+        <input class="inp" id="fid" inputmode="numeric" placeholder="e.g. 1043" required autocomplete="off">
+        <label class="lab" for="fph">Phone number</label>
+        <input class="inp" id="fph" type="tel" required autocomplete="tel" placeholder="Phone">
+        <p class="terr" id="ferr" role="alert"></p>
+        <button class="btn lg full" type="submit">Find my order</button>
+      </form>
+
+      <!-- Shown once, right after the order is sent from the website -->
+      <div class="tcard sentnote" id="sent" hidden>
+        <p class="tstate">Thank you! Your order is sent.</p>
+        <p class="mute">This page updates by itself. Save the link to check your order later, or find it again
+          from <b>Track order</b> on our website with your tracking ID and phone number.</p>
+        <button class="btn ghost full" id="copyLink" type="button">Copy my tracking link</button>
+      </div>
+
+      <!-- The order's live status -->
+      <div class="tcard" id="order" hidden aria-live="polite">
+        <div class="thead">
+          <div><span class="eb">Tracking ID</span>
+            <div class="tid" id="oid"></div>
+          </div>
+          <span class="status" id="opick"></span>
+        </div>
+        <p class="tstate" id="ostate"></p>
+        <p class="mute" id="osub"></p>
+        <ol class="steps" id="osteps"></ol>
+        <div class="tdishes" id="odishes"></div>
+        <div class="tfoot">
+          <a class="btn" href="tel:+19712549785">Call (971) 254-9785</a>
+          <a class="btn ghost" href="https://goo.gl/maps/C6bYGKPyb3FmrBJPA" target="_blank" rel="noopener">Get
+            directions</a>
+        </div>
+        <p class="tupd" id="oupd"></p>
+      </div>
+
+      <p class="tcard center" id="msg" hidden></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span class="logo sm">Al-Hawr</span>
+      <span>3500 S River Pkwy, Portland, OR · Pay at the restaurant</span>
+    </div>
+  </footer>
+  <script src="portal-config.js"></script>
+  <script src="track.js"></script>
+</body>
+
+</html>

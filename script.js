@@ -5,26 +5,29 @@
 // email, call or copy instead.
 var ORDER_ENDPOINT = "";
 
-// ---- Merchant portal (Supabase) --------------------------------------
-// Paste the same Project URL and anon/publishable key used in the portal's config.js.
-// When these are filled in, orders go straight to the merchant portal.
-var PORTAL = {
-  url: "https://sinupgvowbpgtczwhxor.supabase.co",
-  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpbnVwZ3Zvd2JwZ3RjendoeG9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NTkyODIsImV4cCI6MjExMTUzNTI4Mn0.iLeXvZ8bh-f_2ahyhOFIZpCUOg8HAqcLBZWQPbL119k",
-};
+// ---- Merchant portal (Supabase): address and key live in portal-config.js
 var PORTAL_CLOSED = false;
-function portalHeaders(extra) {
-  var h = { apikey: PORTAL.key };
-  if (/^eyJ/.test(PORTAL.key)) h.Authorization = "Bearer " + PORTAL.key;
-  for (var k in extra) h[k] = extra[k];
-  return h;
-}
 // The chosen pickup button (As soon as possible / In 30 minutes / In 1 hour).
 function pickupTime() {
   var r = document.querySelector('input[name="wh"]:checked');
   return r ? r.value : "As soon as possible";
 }
-function portalOrder() {
+// A long random secret for the tracking link (order numbers count up, so the
+// number alone must never be enough to read an order).
+function newToken() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  var b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  b[6] = (b[6] & 15) | 64;
+  b[8] = (b[8] & 63) | 128;
+  var h = [].map.call(b, function (x) {
+    return (x + 256).toString(16).slice(1);
+  }).join("");
+  return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+}
+// Sends the order. Resolves to true when it carries a tracking secret, false
+// when the database has no tracking column yet (the order still goes through).
+function portalOrder(token) {
   var g = function (id) {
     return document.getElementById(id).value.trim();
   };
@@ -32,21 +35,57 @@ function portalOrder() {
     var x = item(k);
     return { n: x[0], q: cart[k], p: x[1] };
   });
-  return fetch(PORTAL.url + "/rest/v1/orders", {
-    method: "POST",
-    headers: portalHeaders({
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    }),
-    body: JSON.stringify({
-      customer_name: g("nm"),
-      phone: g("ph"),
-      pickup: pickupTime(),
-      note: g("nt"),
-      items: items,
-      total: Math.round(totals()[1] * 100) / 100,
-    }),
+  var body = {
+    customer_name: g("nm"),
+    phone: g("ph"),
+    pickup: pickupTime(),
+    note: g("nt"),
+    items: items,
+    total: Math.round(totals()[1] * 100) / 100,
+    track_token: token,
+  };
+  function send(b) {
+    return fetch(PORTAL.url + "/rest/v1/orders", {
+      method: "POST",
+      headers: portalHeaders({
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      }),
+      body: JSON.stringify(b),
+    });
+  }
+  return send(body).then(function (r) {
+    if (r.ok) return true;
+    return r.text().then(function (t) {
+      if (r.status === 400 && /track_token/.test(t)) {
+        delete body.track_token;
+        return send(body).then(function (r2) {
+          if (!r2.ok) throw new Error("fail");
+          return false;
+        });
+      }
+      throw new Error("fail");
+    });
   });
+}
+// One order's status, read with its tracking secret (see supabase/order-tracking.sql).
+function trackOrder(token) {
+  return fetch(PORTAL.url + "/rest/v1/rpc/track_order", {
+    method: "POST",
+    headers: portalHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ p_token: token }),
+  })
+    .then(function (r) {
+      if (!r.ok) throw new Error("no tracking");
+      return r.json();
+    })
+    .then(function (a) {
+      if (!a || !a[0]) throw new Error("not found");
+      return a[0];
+    });
+}
+function trackUrl(token) {
+  return new URL("track.html?t=" + encodeURIComponent(token), location.href).href;
 }
 // Keeps the website in step with the portal: store paused, sold-out dishes, prices.
 function loadPortalStatus() {
@@ -698,11 +737,12 @@ document.getElementById("f").addEventListener("submit", function (e) {
   var total = money(totals()[1]);
   function showDone() {
     btn.disabled = false;
-    btn.textContent = "Place order";
+    btn.textContent = "Send my order";
     document.getElementById("cartBody").hidden = true;
     document.getElementById("done").hidden = false;
   }
   function manual(note) {
+    document.getElementById("trackBox").hidden = true;
     msg.textContent =
       note + "Press the first button to send your order to the restaurant.";
     fb.hidden = false;
@@ -717,8 +757,10 @@ document.getElementById("f").addEventListener("submit", function (e) {
   }
   btn.disabled = true;
   btn.textContent = "Sending…";
+  var token = newToken();
+  document.getElementById("trackBox").hidden = true;
   (PORTAL.url
-    ? portalOrder()
+    ? portalOrder(token)
     : fetch(ORDER_ENDPOINT, {
         method: "POST",
         headers: {
@@ -736,9 +778,16 @@ document.getElementById("f").addEventListener("submit", function (e) {
       })
   )
     .then(function (r) {
+      if (r === true || r === false) return r;
       if (!r.ok) throw new Error("fail");
+      return false;
     })
-    .then(function () {
+    .then(function (tracked) {
+      // Tracking must never turn a sent order into a "failed" one.
+      if (tracked)
+        try {
+          showTracking(token, total);
+        } catch (x) {}
       msg.textContent =
         "Thank you! We got your order. Total " +
         total +
@@ -758,6 +807,63 @@ document.getElementById("f").addEventListener("submit", function (e) {
       manual("We could not send your order online. ");
     });
 });
+// After sending: the order number as tracking ID, plus the tracking link.
+// The link is shown at once; the number fills in when the portal answers.
+function showTracking(token, total) {
+  var url = trackUrl(token),
+    box = document.getElementById("trackBox");
+  document.getElementById("trackLink").href = url;
+  document.getElementById("trackUrl").textContent = url;
+  document.getElementById("trackId").textContent = "…";
+  box.hidden = false;
+  var saved = { t: token, at: Date.now(), total: total };
+  function keep() {
+    try {
+      localStorage.setItem("hawrLastOrder", JSON.stringify(saved));
+    } catch (x) {}
+    showLastOrder();
+  }
+  keep();
+  document.getElementById("trackCopy").onclick = function () {
+    var b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+      function () {
+        b.textContent = "Link copied";
+      },
+      function () {
+        window.prompt("Copy your tracking link:", url);
+      }
+    );
+  };
+  trackOrder(token)
+    .then(function (o) {
+      document.getElementById("trackId").textContent = "#" + o.id;
+      saved.id = o.id;
+      keep();
+      // Take the customer straight to their live tracking page.
+      location.href = url + "&new=1";
+    })
+    .catch(function () {
+      document.getElementById("trackId").textContent = "in your link";
+    });
+}
+// A banner on the home page while the customer's last order is under 12 hours old.
+function showLastOrder() {
+  var el = document.getElementById("lastOrder"),
+    o = null;
+  if (!el) return;
+  try {
+    o = JSON.parse(localStorage.getItem("hawrLastOrder") || "null");
+  } catch (x) {}
+  if (!o || !o.t || Date.now() - o.at > 12 * 3600000) {
+    el.hidden = true;
+    return;
+  }
+  el.href = trackUrl(o.t);
+  el.querySelector("b").textContent = o.id ? "Order #" + o.id : "Your order";
+  el.hidden = false;
+}
+showLastOrder();
 // Section chips: they stay under the header, jump to a section, and light up
 // for the section being read.
 function setChip(i) {
