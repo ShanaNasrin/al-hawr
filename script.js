@@ -1145,7 +1145,7 @@ document.getElementById("menusearch").addEventListener("input", function () {
   var dateIn = $("bdate"),
     guests = $("bguests"),
     slotsEl = $("bkSlots");
-  var S = { mode: null, accept: true, maxParty: 20, time: "", timeLabel: "", seq: 0 };
+  var S = { mode: null, accept: true, maxParty: 20, time: "", timeLabel: "", seq: 0, cache: {}, today: "", later: false };
   var PHONE = "(971) 254-9785";
 
   function rpc(name, args) {
@@ -1268,76 +1268,178 @@ document.getElementById("menusearch").addEventListener("input", function () {
   function slotsMessage(t) {
     slotsEl.innerHTML = '<p class="slots-msg">' + t + "</p>";
   }
-  function renderSlots(list) {
-    if (!list.length) {
-      var wd = weekday(dateIn.value);
-      slotsMessage(
-        wd === 1 && S.mode !== "book"
-          ? "We’re closed on Mondays. Please choose another day."
-          : "No online booking times left on this day. Please choose another day, or call " + PHONE + "."
-      );
-      return;
-    }
-    var any = list.some(function (x) {
+  function setStatus(t, good) {
+    var el = $("bkAvail");
+    el.textContent = t || "";
+    el.className = "bk-avail" + (good ? " ok" : "");
+    el.hidden = !t;
+  }
+
+  // One day's times for the chosen party size: [{t, ok, left}] (left = seats left, live mode only).
+  // Times already past (or less than an hour away) never come back.
+  var DAYS = 14;
+  function fetchDay(date) {
+    var key = date + "|" + guests.value;
+    if (S.cache[key]) return Promise.resolve(S.cache[key]);
+    if (S.mode === "request" || S.mode === "email") return Promise.resolve((S.cache[key] = localSlots(date)));
+    return rpc("reservation_times", { p_date: date, p_party: +guests.value }).then(function (x) {
+      if (missing(x)) {
+        S.mode = "request";
+        return (S.cache[key] = localSlots(date));
+      }
+      if (!x.ok || !Array.isArray(x.j)) throw new Error("times");
+      S.mode = "book";
+      return (S.cache[key] = x.j.map(function (r) {
+        return { t: String(r.slot).slice(0, 5), ok: !!r.available, left: r.seats_left == null ? null : +r.seats_left };
+      }));
+    });
+  }
+  function free(list) {
+    return list.filter(function (x) {
       return x.ok;
     });
-    slotsEl.innerHTML =
-      list
-        .map(function (x) {
+  }
+
+  // Days: only days in the next two weeks that still have a free time are shown.
+  function renderDays(days) {
+    var el = $("bkDays");
+    el.innerHTML =
+      days
+        .map(function (d) {
+          var dt = new Date(d.iso + "T12:00:00Z"),
+            wd = d.iso === S.today ? "Today" : d.iso === addDays(S.today, 1) ? "Tomorrow" : dt.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" });
           return (
-            '<button type="button" class="slot' +
-            (x.t === S.time ? " on" : "") +
-            '" data-t="' +
-            x.t +
-            '"' +
-            (x.ok ? "" : ' disabled aria-label="' + label(x.t) + ', full"') +
-            ">" +
-            label(x.t) +
-            (x.ok ? "" : "<small>Full</small>") +
-            "</button>"
+            '<button type="button" class="day' + (d.iso === dateIn.value ? " on" : "") + '" data-d="' + d.iso + '" aria-pressed="' + (d.iso === dateIn.value) + '">' +
+            "<b>" + wd + "</b><span>" + dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }) + "</span>" +
+            "<small>" + d.n + (d.n === 1 ? " time" : " times") + "</small></button>"
           );
         })
         .join("") +
-      (any ? "" : '<p class="slots-msg">This day is fully booked for ' + guests.value + ". Try another day, or call " + PHONE + ".</p>");
+      '<button type="button" class="day later' + (S.later ? " on" : "") + '" data-d="later"><b>Later</b><span>Pick a date</span><small>up to 90 days</small></button>';
   }
   function loadTimes() {
     $("bkErr1").textContent = "";
-    if (!S.accept) {
-      slotsMessage("We’re not taking online bookings right now. Please call " + PHONE + ".");
+    S.cache = {};
+    S.today = portlandNow().date;
+    var mine = ++S.seq;
+    if (!S.accept || guests.value === "big") {
+      $("bkDays").innerHTML = "";
+      $("bkLater").hidden = true;
+      setStatus("");
+      slotsMessage(
+        !S.accept
+          ? "We’re not taking online bookings right now. Please call " + PHONE + "."
+          : "For more than " + S.maxParty + " guests, please call us at " + PHONE + " and we’ll arrange it."
+      );
       return;
     }
-    if (guests.value === "big") {
-      slotsMessage("For more than " + S.maxParty + " guests, please call us at " + PHONE + " and we’ll arrange it.");
-      return;
-    }
-    if (!dateIn.value) {
-      slotsMessage("Choose a date to see the times.");
-      return;
-    }
-    var mine = ++S.seq,
-      date = dateIn.value;
-    if (S.mode === "request" || S.mode === "email") return renderSlots(localSlots(date));
+    setStatus("");
+    $("bkDays").innerHTML = '<p class="slots-msg">Checking free tables…</p>';
     slotsMessage("Checking free tables…");
-    rpc("reservation_times", { p_date: date, p_party: +guests.value })
-      .then(function (x) {
+    var isos = [];
+    for (var i = 0; i < DAYS; i++) isos.push(addDays(S.today, i));
+    // The first call decides live vs request mode; the rest run together.
+    fetchDay(isos[0])
+      .then(function () {
+        return Promise.all(isos.map(fetchDay));
+      })
+      .then(function (lists) {
         if (mine !== S.seq) return;
-        if (missing(x)) {
-          S.mode = "request";
-          return renderSlots(localSlots(date));
+        var days = [];
+        lists.forEach(function (l, i) {
+          var n = free(l).length;
+          if (n) days.push({ iso: isos[i], n: n });
+        });
+        var keep = S.later && dateIn.value > isos[DAYS - 1];
+        if (!keep && !days.some(function (d) { return d.iso === dateIn.value; })) {
+          S.later = false;
+          dateIn.value = days.length ? days[0].iso : "";
         }
-        if (!x.ok || !Array.isArray(x.j)) throw new Error("times");
-        S.mode = "book";
-        renderSlots(
-          x.j.map(function (r) {
-            return { t: String(r.slot).slice(0, 5), ok: !!r.available };
-          })
+        $("bkLater").hidden = !S.later;
+        renderDays(days);
+        if (!days.length && !S.later) {
+          setStatus("");
+          slotsMessage("No free tables for " + guestsText() + " in the next two weeks. Tap “Later” to pick another date, or call " + PHONE + ".");
+          return;
+        }
+        showTimes();
+      })
+      .catch(function () {
+        if (mine !== S.seq) return;
+        $("bkDays").innerHTML = "";
+        slotsMessage("We couldn’t load the times. Check your connection, or call " + PHONE + ".");
+      });
+  }
+  function showTimes() {
+    var date = dateIn.value,
+      mine = ++S.seq;
+    if (!date) {
+      setStatus("");
+      return slotsMessage("Choose a date to see the times.");
+    }
+    if (date < S.today || date > addDays(S.today, 90)) {
+      setStatus("");
+      return slotsMessage("Please choose a date between today and " + niceDate(addDays(S.today, 90)) + ".");
+    }
+    fetchDay(date)
+      .then(function (list) {
+        if (mine !== S.seq) return;
+        var open = free(list),
+          book = S.mode === "book";
+        if (!open.length) {
+          if (!list.length && weekday(date) === 1) {
+            setStatus("");
+            return slotsMessage("We’re closed on Mondays. Please choose another day.");
+          }
+          setStatus("No tables available for " + guestsText() + " on " + niceDate(date) + ".");
+          return slotsMessage("Please choose another day, or call " + PHONE + ".");
+        }
+        setStatus(
+          book
+            ? "Tables available for " + guestsText() + " on " + niceDate(date) + ". Pick a time."
+            : "Pick a time for " + niceDate(date) + ". The restaurant will confirm your table.",
+          true
         );
+        slotsEl.innerHTML =
+          open
+            .map(function (x) {
+              var few = book && x.left != null && x.left <= 10;
+              return (
+                '<button type="button" class="slot' + (x.t === S.time ? " on" : "") + '" data-t="' + x.t + '">' +
+                label(x.t) + (few ? "<small>" + x.left + (x.left === 1 ? " seat left" : " seats left") + "</small>" : "") +
+                "</button>"
+              );
+            })
+            .join("") +
+          (open.length < list.length ? '<p class="slots-note">Times not shown are fully booked.</p>' : "");
       })
       .catch(function () {
         if (mine !== S.seq) return;
         slotsMessage("We couldn’t load the times. Check your connection, or call " + PHONE + ".");
       });
   }
+  $("bkDays").addEventListener("click", function (e) {
+    var b = e.target.closest(".day");
+    if (!b) return;
+    S.time = "";
+    [].forEach.call(this.querySelectorAll(".day"), function (x) {
+      x.classList.toggle("on", x === b);
+      x.setAttribute("aria-pressed", x === b);
+    });
+    if (b.getAttribute("data-d") === "later") {
+      S.later = true;
+      $("bkLater").hidden = false;
+      dateIn.value = "";
+      dateIn.focus();
+      if (dateIn.showPicker) try { dateIn.showPicker(); } catch (er) {}
+      setStatus("");
+      return slotsMessage("Choose a date to see the times.");
+    }
+    S.later = false;
+    $("bkLater").hidden = true;
+    dateIn.value = b.getAttribute("data-d");
+    showTimes();
+  });
   slotsEl.addEventListener("click", function (e) {
     var b = e.target.closest(".slot");
     if (!b || b.disabled) return;
@@ -1351,17 +1453,17 @@ document.getElementById("menusearch").addEventListener("input", function () {
   }
   dateIn.addEventListener("change", function () {
     S.time = "";
-    loadTimes();
+    showTimes();
   });
   guests.addEventListener("change", function () {
     S.time = "";
     loadTimes();
   });
 
-  var today = portlandNow().date;
-  dateIn.min = today;
-  dateIn.max = addDays(today, 90);
-  dateIn.value = today;
+  S.today = portlandNow().date;
+  dateIn.min = S.today;
+  dateIn.max = addDays(S.today, 90);
+  dateIn.value = S.today;
   fillGuests();
 
   // Booking settings from the portal (on/off, largest party online), when installed.

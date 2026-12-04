@@ -133,12 +133,12 @@
             <!-- Step 1: date, guests, time -->
             <div id="bk1">
               <h3>Book a table</h3>
-              <p class="mute" id="bkIntro">Choose a day and how many of you are coming, then pick a time.</p>
-              <div class="two2">
-                <div><label class="lab" for="bdate">Date</label><input class="inp" id="bdate" type="date" required>
-                </div>
-                <div><label class="lab" for="bguests">Guests</label><select class="inp" id="bguests"></select></div>
-              </div>
+              <p class="mute" id="bkIntro">Tell us how many of you are coming, then pick a day and time. Only days and times with free tables are shown.</p>
+              <label class="lab" for="bguests">Guests</label><select class="inp" id="bguests"></select>
+              <p class="lab" id="bkDaysLab">Date</p>
+              <div class="days" id="bkDays" role="group" aria-labelledby="bkDaysLab"></div>
+              <div id="bkLater" hidden><label class="lab" for="bdate">Pick a later date</label><input class="inp" id="bdate" type="date"></div>
+              <p class="bk-avail" id="bkAvail" role="status" hidden></p>
               <p class="lab" id="bkTimesLab">Available times</p>
               <div class="slots" id="bkSlots" role="group" aria-labelledby="bkTimesLab" aria-live="polite"></div>
               <p class="terr" id="bkErr1" role="alert"></p>
