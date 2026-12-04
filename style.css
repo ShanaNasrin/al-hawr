@@ -338,3 +338,17 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 .sentnote { border: 2px solid var(--green); background: #fff; }
 .sentnote .tstate { margin-top: 0; }
 .sentnote + .tcard { margin-top: 16px; }
+
+/* Reservation request */
+.opt { font-weight: 500; color: var(--mute); }
+#bkDone h3 { margin-top: 14px; }
+.pend { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7A4B00; background: #FDEBC8; border-radius: 999px; padding: 6px 12px; }
+.pend i { width: 8px; height: 8px; border-radius: 50%; background: var(--mustard); }
+.bk-ref { font-family: var(--serif); font-size: 20px; color: var(--deep); margin: 4px 0 14px; }
+.bk-sum { margin: 0 0 18px; border-top: var(--dots); }
+.bk-sum div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: var(--dots); }
+.bk-sum dt { color: var(--mute); }
+.bk-sum dd { margin: 0; font-weight: 700; color: var(--deep); text-align: right; }
+#bkDone .btn { margin-top: 8px; }
+#bkDone:focus { outline: none; }
+@media (max-width: 480px) { .two2 { grid-template-columns: 1fr; gap: 0; } }

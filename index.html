@@ -129,33 +129,44 @@
       <div class="wrap">
         <h2 class="h2">Reservations</h2>
         <div class="two">
-          <form class="card" id="bk">
-            <h3>Book a table</h3>
-            <p class="mute">Tell us when. This opens an email to the restaurant, and we confirm by phone.</p>
-            <label class="lab" for="bname">Your name</label><input class="inp" id="bname" required
-              autocomplete="name">
-            <label class="lab" for="bphone">Phone number</label><input class="inp" id="bphone" type="tel" required
-              autocomplete="tel">
-            <div class="two2">
-              <div><label class="lab" for="bdate">Date</label><input class="inp" id="bdate" type="date" required>
+          <div class="card" id="bkCard">
+            <form id="bk" novalidate>
+              <h3>Book a table</h3>
+              <p class="mute">Send us a request. Your table is booked once the restaurant confirms it.</p>
+              <label class="lab" for="bname">Your name</label><input class="inp" id="bname" required
+                autocomplete="name" maxlength="80">
+              <div class="two2">
+                <div><label class="lab" for="bphone">Phone number</label><input class="inp" id="bphone" type="tel"
+                    required autocomplete="tel"></div>
+                <div><label class="lab" for="bemail">Email</label><input class="inp" id="bemail" type="email"
+                    required autocomplete="email" maxlength="254"></div>
               </div>
-              <div><label class="lab" for="btime">Time</label><input class="inp" id="btime" type="time" value="19:00"
-                  required></div>
+              <div class="two2">
+                <div><label class="lab" for="bdate">Date</label><input class="inp" id="bdate" type="date" required>
+                </div>
+                <div><label class="lab" for="btime">Time</label><select class="inp" id="btime" required></select>
+                </div>
+              </div>
+              <label class="lab" for="bguests">Guests</label>
+              <select class="inp" id="bguests"></select>
+              <label class="lab" for="bnote">Notes <span class="opt">(optional)</span></label>
+              <textarea class="inp" id="bnote" rows="2" maxlength="500"
+                placeholder="Allergies, a high chair, patio if possible…"></textarea>
+              <p class="terr" id="bkErr" role="alert"></p>
+              <button class="btn lg full" type="submit">Send table request</button>
+              <a class="ul center" href="https://www.sevenrooms.com/explore/alhawr/reservations/create/search/"
+                target="_blank" rel="noopener">Or book on SevenRooms</a>
+            </form>
+            <div id="bkDone" hidden tabindex="-1">
+              <span class="pend"><i aria-hidden="true"></i>Pending</span>
+              <h3>Request sent</h3>
+              <p class="bk-ref" id="bkRef"></p>
+              <dl class="bk-sum" id="bkSum"></dl>
+              <p><b>Your table isn’t booked yet.</b> The restaurant will confirm your request by phone or email.
+                If you don’t hear from us, call <a class="ul" href="tel:+19712549785">(971) 254-9785</a>.</p>
+              <button class="btn ghost full" id="bkAgain" type="button">Send another request</button>
             </div>
-            <label class="lab" for="bguests">Guests</label>
-            <select class="inp" id="bguests">
-              <option>2 guests</option>
-              <option>1 guest</option>
-              <option>3 guests</option>
-              <option>4 guests</option>
-              <option>5 guests</option>
-              <option>6 guests</option>
-              <option>7 or more</option>
-            </select>
-            <button class="btn lg full" type="submit">Send table request</button>
-            <a class="ul center" href="https://www.sevenrooms.com/explore/alhawr/reservations/create/search/"
-              target="_blank" rel="noopener">Or book on SevenRooms</a>
-          </form>
+          </div>
           <div class="faq">
             <h3>Before you ask</h3>
             <details>

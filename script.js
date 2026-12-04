@@ -1127,38 +1127,202 @@ document.getElementById("menusearch").addEventListener("input", function () {
   query = this.value.trim();
   show();
 });
-// Table request: opens an email to the restaurant with the details filled in
+// Table requests: saved straight to the restaurant (request_reservation in
+// supabase/reservations.sql). Every request is pending until the restaurant
+// confirms it.
 (function () {
   var f = document.getElementById("bk"),
-    d = document.getElementById("bdate");
-  var now = new Date();
-  d.min =
-    now.getFullYear() +
-    "-" +
-    String(now.getMonth() + 1).padStart(2, "0") +
-    "-" +
-    String(now.getDate()).padStart(2, "0");
-  f.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var v = function (id) {
-      return document.getElementById(id).value.trim();
-    };
+    dateIn = document.getElementById("bdate"),
+    timeIn = document.getElementById("btime"),
+    guests = document.getElementById("bguests"),
+    err = document.getElementById("bkErr"),
+    done = document.getElementById("bkDone");
+  var $v = function (id) {
+    return document.getElementById(id).value.trim();
+  };
+
+  // Today and the time now, in Portland.
+  function portlandNow() {
+    var p = {};
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Los_Angeles",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    })
+      .formatToParts(new Date())
+      .forEach(function (x) {
+        p[x.type] = x.value;
+      });
+    return { date: p.year + "-" + p.month + "-" + p.day, mins: (+p.hour % 24) * 60 + +p.minute };
+  }
+  function addDays(iso, n) {
+    var d = new Date(iso + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  // Bookable times: every 30 minutes, last seating 30 minutes before closing.
+  // Same hours as reservation_slot_ok() in the SQL.
+  var SLOTS = {
+    0: [[780, 1260]], // Sunday 1:00–9:00 pm
+    1: [], // Monday closed
+    2: [[660, 810], [960, 1290]],
+    3: [[660, 810], [960, 1290]],
+    4: [[660, 810], [960, 1290]],
+    5: [[660, 810], [960, 1290]],
+    6: [[960, 1290]], // Saturday 4:00–9:30 pm
+  };
+  function label(m) {
+    var h = Math.floor(m / 60),
+      mm = m % 60;
+    return ((h % 12) || 12) + ":" + String(mm).padStart(2, "0") + (h < 12 ? " am" : " pm");
+  }
+  function fillTimes() {
+    var keep = timeIn.value,
+      now = portlandNow(),
+      day = dateIn.value ? new Date(dateIn.value + "T12:00:00Z").getUTCDay() : null,
+      opts = [];
+    if (day !== null)
+      SLOTS[day].forEach(function (r) {
+        for (var m = r[0]; m <= r[1]; m += 30) {
+          if (dateIn.value === now.date && m < now.mins + 60) continue;
+          var v = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+          opts.push('<option value="' + v + '"' + (v === keep ? " selected" : "") + ">" + label(m) + "</option>");
+        }
+      });
+    timeIn.innerHTML = opts.length
+      ? (keep ? "" : '<option value="">Choose a time</option>') + opts.join("")
+      : '<option value="">' +
+        (day === null ? "Choose a date first" : day === 1 ? "Closed on Mondays" : "No times left today") +
+        "</option>";
+    if (!keep && opts.length) {
+      // Suggest 7 pm when it's available.
+      var seven = timeIn.querySelector('option[value="19:00"]');
+      if (seven) seven.selected = true;
+    }
+  }
+  var today = portlandNow().date;
+  dateIn.min = today;
+  dateIn.max = addDays(today, 90);
+  for (var n = 1; n <= 20; n++)
+    guests.insertAdjacentHTML(
+      "beforeend",
+      '<option value="' + n + '"' + (n === 2 ? " selected" : "") + ">" + n + (n === 1 ? " guest" : " guests") + "</option>"
+    );
+  dateIn.addEventListener("change", fillTimes);
+  fillTimes();
+
+  function niceDate(iso) {
+    return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {
+      timeZone: "UTC",
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    });
+  }
+  function showDone(id) {
+    var t = timeIn.options[timeIn.selectedIndex];
+    document.getElementById("bkRef").textContent = id ? "Request number R-" + id : "";
+    document.getElementById("bkSum").innerHTML =
+      "<div><dt>Date</dt><dd>" + niceDate(dateIn.value) + "</dd></div>" +
+      "<div><dt>Time</dt><dd>" + (t ? t.text : $v("btime")) + "</dd></div>" +
+      "<div><dt>Guests</dt><dd>" + guests.value + "</dd></div>" +
+      "<div><dt>Name</dt><dd>" + esc($v("bname")) + "</dd></div>";
+    f.hidden = true;
+    done.hidden = false;
+    done.focus();
+  }
+  document.getElementById("bkAgain").onclick = function () {
+    done.hidden = true;
+    f.hidden = false;
+    document.getElementById("bnote").value = "";
+    fillTimes();
+  };
+  // Until reservations.sql has been run: open an email like before.
+  function byEmail() {
     var body =
-      "TABLE REQUEST\n\nName: " +
-      v("bname") +
-      "\nPhone: " +
-      v("bphone") +
-      "\nDate: " +
-      v("bdate") +
-      "\nTime: " +
-      v("btime") +
-      "\nGuests: " +
-      v("bguests");
+      "TABLE REQUEST\n\nName: " + $v("bname") +
+      "\nPhone: " + $v("bphone") +
+      "\nEmail: " + $v("bemail") +
+      "\nDate: " + $v("bdate") +
+      "\nTime: " + $v("btime") +
+      "\nGuests: " + guests.value +
+      "\nNotes: " + ($v("bnote") || "none");
     window.location.href =
       "mailto:alhawrportland@gmail.com?subject=" +
-      encodeURIComponent("Table request - " + v("bname") + " - " + v("bdate")) +
-      "&body=" +
-      encodeURIComponent(body);
+      encodeURIComponent("Table request - " + $v("bname") + " - " + $v("bdate")) +
+      "&body=" + encodeURIComponent(body);
+  }
+
+  f.addEventListener("submit", function (e) {
+    e.preventDefault();
+    err.textContent = "";
+    var phoneDigits = $v("bphone").replace(/\D/g, "");
+    var problem = !$v("bname")
+      ? "Enter your name"
+      : phoneDigits.length < 7
+      ? "Enter a phone number we can call"
+      : !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test($v("bemail"))
+      ? "Enter a valid email address"
+      : !dateIn.value
+      ? "Choose a date"
+      : !timeIn.value
+      ? "Choose a time"
+      : "";
+    if (problem) {
+      err.textContent = problem + ".";
+      return;
+    }
+    var btn = f.querySelector("button[type=submit]");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    function reset() {
+      btn.disabled = false;
+      btn.textContent = "Send table request";
+    }
+    fetch(PORTAL.url + "/rest/v1/rpc/request_reservation", {
+      method: "POST",
+      headers: portalHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        p_name: $v("bname"),
+        p_phone: $v("bphone"),
+        p_email: $v("bemail"),
+        p_date: dateIn.value,
+        p_time: timeIn.value,
+        p_party: +guests.value,
+        p_note: $v("bnote"),
+      }),
+    })
+      .then(function (r) {
+        return r.json().then(
+          function (j) {
+            return { r: r, j: j };
+          },
+          function () {
+            return { r: r, j: null };
+          }
+        );
+      })
+      .then(function (x) {
+        reset();
+        if (x.r.ok) {
+          var row = Array.isArray(x.j) ? x.j[0] : x.j;
+          showDone(row && row.reservation_id);
+          return;
+        }
+        if (x.r.status === 404 || (x.j && x.j.code === "PGRST202")) return byEmail();
+        err.textContent =
+          x.j && x.j.code === "P0001" && x.j.message
+            ? x.j.message + "."
+            : "We couldn’t send your request. Please try again, or call (971) 254-9785.";
+      })
+      .catch(function () {
+        reset();
+        err.textContent = "We couldn’t send your request. Check your connection, or call (971) 254-9785.";
+      });
   });
 })();
 
