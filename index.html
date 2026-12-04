@@ -130,9 +130,26 @@
         <h2 class="h2">Reservations</h2>
         <div class="two">
           <div class="card" id="bkCard">
-            <form id="bk" novalidate>
+            <!-- Step 1: date, guests, time -->
+            <div id="bk1">
               <h3>Book a table</h3>
-              <p class="mute">Send us a request. Your table is booked once the restaurant confirms it.</p>
+              <p class="mute" id="bkIntro">Choose a day and how many of you are coming, then pick a time.</p>
+              <div class="two2">
+                <div><label class="lab" for="bdate">Date</label><input class="inp" id="bdate" type="date" required>
+                </div>
+                <div><label class="lab" for="bguests">Guests</label><select class="inp" id="bguests"></select></div>
+              </div>
+              <p class="lab" id="bkTimesLab">Available times</p>
+              <div class="slots" id="bkSlots" role="group" aria-labelledby="bkTimesLab" aria-live="polite"></div>
+              <p class="terr" id="bkErr1" role="alert"></p>
+              <a class="ul center" href="https://www.sevenrooms.com/explore/alhawr/reservations/create/search/"
+                target="_blank" rel="noopener">Or book on SevenRooms</a>
+            </div>
+
+            <!-- Step 2: guest details -->
+            <form id="bk" novalidate hidden>
+              <button class="back" type="button" data-bk-go="1">‹ Change date or time</button>
+              <p class="bk-pick" id="bkPick"></p>
               <label class="lab" for="bname">Your name</label><input class="inp" id="bname" required
                 autocomplete="name" maxlength="80">
               <div class="two2">
@@ -141,30 +158,31 @@
                 <div><label class="lab" for="bemail">Email</label><input class="inp" id="bemail" type="email"
                     required autocomplete="email" maxlength="254"></div>
               </div>
-              <div class="two2">
-                <div><label class="lab" for="bdate">Date</label><input class="inp" id="bdate" type="date" required>
-                </div>
-                <div><label class="lab" for="btime">Time</label><select class="inp" id="btime" required></select>
-                </div>
-              </div>
-              <label class="lab" for="bguests">Guests</label>
-              <select class="inp" id="bguests"></select>
               <label class="lab" for="bnote">Notes <span class="opt">(optional)</span></label>
               <textarea class="inp" id="bnote" rows="2" maxlength="500"
                 placeholder="Allergies, a high chair, patio if possible…"></textarea>
               <p class="terr" id="bkErr" role="alert"></p>
-              <button class="btn lg full" type="submit">Send table request</button>
-              <a class="ul center" href="https://www.sevenrooms.com/explore/alhawr/reservations/create/search/"
-                target="_blank" rel="noopener">Or book on SevenRooms</a>
+              <button class="btn lg full" type="submit">Review booking</button>
             </form>
+
+            <!-- Step 3: check and confirm -->
+            <div id="bk3" hidden tabindex="-1">
+              <button class="back" type="button" data-bk-go="2">‹ Edit details</button>
+              <h3>Check your booking</h3>
+              <dl class="bk-sum" id="bkReview"></dl>
+              <p class="mute small" id="bkReviewNote"></p>
+              <p class="terr" id="bkErr3" role="alert"></p>
+              <button class="btn lg full" id="bkConfirm" type="button">Confirm booking</button>
+            </div>
+
+            <!-- Step 4: done -->
             <div id="bkDone" hidden tabindex="-1">
-              <span class="pend"><i aria-hidden="true"></i>Pending</span>
-              <h3>Request sent</h3>
+              <span class="pend" id="bkBadge"><i aria-hidden="true"></i><span></span></span>
+              <h3 id="bkDoneTitle"></h3>
               <p class="bk-ref" id="bkRef"></p>
               <dl class="bk-sum" id="bkSum"></dl>
-              <p><b>Your table isn’t booked yet.</b> The restaurant will confirm your request by phone or email.
-                If you don’t hear from us, call <a class="ul" href="tel:+19712549785">(971) 254-9785</a>.</p>
-              <button class="btn ghost full" id="bkAgain" type="button">Send another request</button>
+              <p id="bkDoneText"></p>
+              <button class="btn ghost full" id="bkAgain" type="button">Make another booking</button>
             </div>
           </div>
           <div class="faq">

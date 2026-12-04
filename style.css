@@ -352,3 +352,19 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
 #bkDone .btn { margin-top: 8px; }
 #bkDone:focus { outline: none; }
 @media (max-width: 480px) { .two2 { grid-template-columns: 1fr; gap: 0; } }
+
+/* Table booking steps */
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; min-height: 54px; }
+.slot { min-height: 52px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--deep); font-weight: 700; font-size: 15px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; transition: border-color .15s, background .15s; }
+.slot:hover:not([disabled]) { border-color: var(--green); background: var(--mint); }
+.slot.on { border-color: var(--green); background: var(--green); color: #fff; }
+.slot[disabled] { cursor: not-allowed; color: var(--mute); background: transparent; border-style: dashed; }
+.slot small { font-size: 11px; font-weight: 700; text-decoration: none; letter-spacing: .04em; text-transform: uppercase; }
+.slots-msg { grid-column: 1 / -1; margin: 0; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1.5px dashed var(--line); color: var(--mute); }
+.back { background: none; border: 0; padding: 4px 0; color: var(--green-d); font-weight: 700; font-size: 15px; cursor: pointer; }
+.back:hover { text-decoration: underline; }
+.bk-pick { display: inline-block; margin: 10px 0 0; padding: 8px 14px; border-radius: 999px; background: var(--mint); color: var(--green-d); font-weight: 700; font-size: 15px; }
+#bk3 h3 { margin: 8px 0 14px; }
+#bk3:focus { outline: none; }
+.pend.ok { color: #fff; background: var(--green); }
+.pend.ok i { background: #fff; }
